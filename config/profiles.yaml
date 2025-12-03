@@ -1,0 +1,119 @@
+agent:
+  name: "Cortex-R"
+  id: "cortex_r_002"
+  description: "Autonomous AI agent with multi-step reasoning and tool orchestration"
+
+strategy:
+  planning_mode: "conservative"  # Options: conservative, exploratory
+  exploration_mode: "parallel"   # Options: parallel, sequential (used when planning_mode is exploratory)
+  max_steps: 3                   # Maximum reasoning iterations per query
+  max_lifelines_per_step: 3      # Retry attempts per step
+  memory_fallback: true          # Use conversation history when stuck
+
+heuristics:
+  enabled: true
+  min_retry_delay: 1.0
+  max_retry_delay: 10.0
+  
+  # Query Heuristics
+  query_length:
+    max_words: 500
+    max_chars: 5000
+    auto_truncate: false
+  
+  pii_redaction:
+    redact_ssn: true
+    redact_credit_card: true
+    redact_email: true
+    redact_phone: true
+  
+  deduplication:
+    cache_size: 100
+    similarity_threshold: 0.9
+  
+  ambiguity:
+    min_query_length: 3
+    pronoun_threshold: 0.3
+  
+  # Tool Heuristics
+  tool_affinity:
+    min_samples: 3
+    success_threshold: 0.7
+  
+  time_prioritization:
+    slow_threshold_ms: 2000
+    fast_threshold_ms: 500
+    prefer_fast_for_simple: true
+  
+  rate_limit:
+    max_calls_per_session: 20
+    max_calls_per_step: 5
+    expensive_tool_limit: 3
+  
+  # Result Heuristics
+  confidence:
+    min_confidence: 0.7
+    check_hedging_words: true
+  
+  hallucination:
+    require_grounding: true
+    check_specific_claims: true
+
+cache:
+  enabled: true
+  tool_cache:
+    enabled: true
+    max_size: 1000               # Maximum cached tool results
+    ttl: 3600                    # Time-to-live: 1 hour
+    persist: true                # Save to disk
+  llm_cache:
+    enabled: true
+    max_size: 500                # Maximum cached LLM responses
+    ttl: 7200                    # Time-to-live: 2 hours
+    persist: true
+  embedding_cache:
+    enabled: true
+    max_size: 2000               # Maximum cached embeddings
+    ttl: 86400                   # Time-to-live: 24 hours
+    persist: true
+
+memory:
+  memory_service: true
+  storage_type: "date-based"     # Hierarchical: memory/YYYY/MM/DD/session-{id}/
+  max_items: 100                 # LRU cache limit
+  context_window: 20             # Recent items to keep in context
+  compression_enabled: true      # Compress old items
+  compression_threshold: 50      # Compress when > 50 items
+  deduplication: true            # Skip duplicate items
+  vector_search: false           # Enable FAISS vector search
+  similarity_threshold: 0.75     # Minimum similarity for relevant conversations
+  top_k_results: 3               # Number of similar conversations to retrieve
+
+llm:
+  text_generation: "gemini"      # Options: gemini, ollama
+  # ollama_model: "phi4"         # Model to use with Ollama
+  embedding: "nomic-embed-text"  # Embedding model for vector search
+  temperature: 0.3               # LLM temperature for planning
+  perception_temperature: 0.1    # Lower temperature for structured output
+
+mcp_servers:
+  - id: "math"
+    name: "Math Tools Server"
+    description: "Mathematical operations, conversions, and calculations"
+    script: "mcp_server_1.py"
+    command: "python"
+    args: ["mcp_server_1.py"]
+    
+  - id: "documents"
+    name: "Document and Web Tools Server"
+    description: "Document search, web scraping, PDF parsing, and FAISS vector search"
+    script: "mcp_server_2.py"
+    command: "python"
+    args: ["mcp_server_2.py"]
+    
+  - id: "websearch"
+    name: "Web Search Tools Server"
+    description: "DuckDuckGo search, HTML extraction, and web content summarization"
+    script: "mcp_server_3.py"
+    command: "python"
+    args: ["mcp_server_3.py"]

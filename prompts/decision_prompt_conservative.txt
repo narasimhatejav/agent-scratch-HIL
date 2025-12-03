@@ -1,0 +1,98 @@
+Tool Catalog: {tools}
+User Query: "{user_input}"
+
+Generate `async def solve():` following these rules:
+- Before each tool call, paste Usage docstring in triple quotes
+- Call: await mcp.call_tool('tool_name', input) - string not variable
+- Parse: var = parse_mcp_result(result)["result"] - ALWAYS use parse_mcp_result() helper
+- **NEVER use json.loads(result) - it will fail! ALWAYS use parse_mcp_result(result)**
+- Return 'FINAL_ANSWER: ...' or 'FURTHER_PROCESSING_REQUIRED: ...'
+- Use FURTHER_PROCESSING_REQUIRED for docs/webpages needing summary
+- If data already in query (e.g. "Additional Information"), READ IT and use it to return FINAL_ANSWER. Do not try to access it as a variable.
+- If data already in query, skip tools and return FINAL_ANSWER
+- **CRITICAL**: If 'search_stored_documents' tool is available, YOU MUST USE IT for queries about specific companies, people, or transactions. Do not rely solely on web search.
+- Output only Python code
+
+Example - Chained:
+```python
+import json
+async def solve():
+    """Convert to ASCII. Usage: input={{"input": {{"string": "INDIA"}}}}"""
+    result = await mcp.call_tool('strings_to_chars_to_int', {{"input": {{"string": "INDIA"}}}})
+    nums = parse_mcp_result(result)["result"]
+
+    """Sum exponentials. Usage: input={{"input": {{"numbers": [65]}}}}"""
+    result = await mcp.call_tool('int_list_to_exponential_sum', {{"input": {{"numbers": nums}}}})
+    final = parse_mcp_result(result)["result"]
+    return f"FINAL_ANSWER: {{{{final}}}}"
+```
+
+Example - Search & Math:
+```python
+import json
+import re
+async def solve():
+    """Search docs. Usage: input={{"input": {{"query": "budget"}}}}"""
+    result = await mcp.call_tool('search_stored_documents', {{"input": {{"query": "budget"}}}})
+    docs = parse_mcp_result(result)["result"]
+    
+    # Extract number from documents (list of strings)
+    full_text = " ".join(docs)
+    match = re.search(r"budget: (\d+)", full_text)
+    
+    if match:
+        amount = int(match.group(1))
+        """Calculate sqrt. Usage: input={{"input": {{"x": 100}}}}"""
+        math_res = await mcp.call_tool('sqrt', {{"input": {{"x": amount}}}})
+        final = parse_mcp_result(math_res)["result"]
+        return f"FINAL_ANSWER: {{{{final}}}}"
+        
+    return f"FURTHER_PROCESSING_REQUIRED: {{{{docs}}}}"
+```
+
+Example - Web Search (DuckDuckGo):
+```python
+import json
+import re
+async def solve():
+    """Search web. Usage: input={{"input": {{"query": "Python tutorials", "max_results": 3}}}}"""
+    result = await mcp.call_tool('duckduckgo_search_results', {{"input": {{"query": "Python tutorials", "max_results": 3}}}})
+    search_results = parse_mcp_result(result)["result"]
+    
+    # search_results is list of dicts with: title, link, snippet, position
+    for item in search_results:
+        if "tutorial" in item["snippet"].lower():
+            match = re.search(r"(\d+)", item["snippet"])
+            if match:
+                number = int(match.group(1))
+                return f"FINAL_ANSWER: Found {{{{number}}}}"
+    
+    return f"FURTHER_PROCESSING_REQUIRED: {{{{search_results}}}}"
+```
+
+Example - Error handling:
+```python
+import json
+async def solve():
+    try:
+        """Company data. Usage: input={{"company_name": "Tesla"}}"""
+        result = await mcp.call_tool('company_overview', {{"input": {{"company_name": "Tesla"}}}})
+        final = parse_mcp_result(result)["result"]
+    except Exception as e:
+        final = f"Error: {{{{str(e)}}}}"
+    return f"FINAL_ANSWER: {{{{final}}}}"
+```
+
+Example - FURTHER_PROCESSING_REQUIRED:
+```python
+async def solve():
+    """Search docs. Usage: input={{"input": {{"query": "q"}}}}"""
+    result = await mcp.call_tool('search_stored_documents', {{"input": {{"query": "DLF"}}}})
+    return f"FURTHER_PROCESSING_REQUIRED: {{{{result}}}}"
+```
+
+Example - No tools needed:
+```python
+async def solve():
+    return "FINAL_ANSWER: [detailed synthesis from provided data]"
+```

@@ -1,0 +1,36 @@
+{
+    "providers": {
+        "gemini": {
+            "model": "gemini-2.5-flash-lite",
+            "api_key_env": "GEMINI_API_KEY",
+            "default_temperature": 0.3,
+            "max_tokens": 8192
+        },
+        "ollama": {
+            "base_url": "http://localhost:11434",
+            "models": {
+                "phi4": {
+                    "name": "phi4",
+                    "context_window": 16384
+                },
+                "phi": {
+                    "name": "phi:latest",
+                    "context_window": 2048
+                },
+                "gemma": {
+                    "name": "gemma:latest",
+                    "context_window": 8192
+                },
+                "qwen": {
+                    "name": "qwen2.5:32b",
+                    "context_window": 32768
+                }
+            }
+        }
+    },
+    "embedding": {
+        "provider": "ollama",
+        "model": "nomic-embed-text",
+        "dimensions": 768
+    }
+}
